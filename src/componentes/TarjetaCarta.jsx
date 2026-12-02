@@ -22,10 +22,12 @@ export default function TarjetaCarta({
                 </h3>
 
                 <div className="carta-item__imagen">
-                    <img
-                        src={`http://localhost:3000/imagenes/cartas/${carta.imagen}`}
-                        alt={carta.nombre}
-                    />
+                    {carta.imagen && (
+                        <img
+                            src={carta.imagen}
+                            alt={carta.nombre}
+                        />
+                    )}
                 </div>
 
                 <div className="carta-item__stats">

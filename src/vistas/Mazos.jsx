@@ -39,10 +39,29 @@ export default function Mazos() {
   }
 
   // ==========================================
+  // OBTENER LA URL DE LAS IMÁGENES
+  // ==========================================
+
+  function obtenerUrlImagen(imagen) {
+    if (!imagen) return null;
+
+    if (imagen.startsWith("http")) {
+      return imagen;
+    }
+
+    if (imagen.startsWith("/")) {
+      return `${API}${imagen}`;
+    }
+
+    return `${API}/imagenes/cartas/${imagen}`;
+  }
+
+  // ==========================================
   // CARGAR LOS MAZOS DEL USUARIO
   // ==========================================
 
   async function cargarMazos() {
+
     try {
       const respuesta = await fetch(`${API}/mazos`, {
         method: "GET",
@@ -51,19 +70,30 @@ export default function Mazos() {
 
       const datos = await respuesta.json();
 
+      console.log("MAZOS RECIBIDOS:", datos.mazos);
+      console.log("RESPUESTA COMPLETA:", datos);
+
       if (!respuesta.ok) {
         throw new Error(datos.mensaje || "No se pudieron cargar los mazos");
       }
 
-      setMazos(datos.mazos || []);
+      const mazosConImagenes = (datos.mazos || []).map((mazo) => ({
+        ...mazo,
+        cartas: (mazo.cartas || []).map((carta) => ({
+          ...carta,
+          imagen: obtenerUrlImagen(carta.imagen)
+        }))
+      }));
 
-      if (datos.mazos && datos.mazos.length > 0) {
+      setMazos(mazosConImagenes);
+
+      if (mazosConImagenes.length > 0) {
         setMazoSeleccionado((actual) => {
-          const existe = datos.mazos.some(
+          const existe = mazosConImagenes.some(
             (mazo) => mazo.id === actual
           );
 
-          return existe ? actual : datos.mazos[0].id;
+          return existe ? actual : mazosConImagenes[0].id;
         });
       } else {
         setMazoSeleccionado(null);
@@ -95,9 +125,7 @@ export default function Mazos() {
       const cartas = (datos.cartas || []).map((carta) => ({
         ...carta,
         tipo: "carta",
-        imagen: carta.imagen
-          ? `${API}/imagenes/cartas/${carta.imagen}`
-          : null
+        imagen: obtenerUrlImagen(carta.imagen)
       }));
 
       setCartasDisponibles(cartas);
