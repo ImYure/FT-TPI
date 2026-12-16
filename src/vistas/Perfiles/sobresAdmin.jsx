@@ -156,30 +156,10 @@ export default function SobresAdmin({ integrado = false }) {
             setCartasSeleccionadas([
                 ...cartasSeleccionadas,
                 {
-                    id: Number(carta.id),
-                    probabilidad: 0
+                    id: Number(carta.id)
                 }
             ]);
         }
-    }
-
-    // CAMBIAR PROBABILIDAD DE UNA CARTA
-    function cambiarProbabilidad(id, valor) {
-
-        setCartasSeleccionadas(
-            cartasSeleccionadas.map(carta => {
-
-                if (Number(carta.id) === Number(id)) {
-
-                    return {
-                        ...carta,
-                        probabilidad: valor
-                    };
-                }
-
-                return carta;
-            })
-        );
     }
 
     // CREAR O EDITAR SOBRE
@@ -218,21 +198,6 @@ export default function SobresAdmin({ integrado = false }) {
             return;
         }
 
-        for (const carta of cartasSeleccionadas) {
-
-            const probabilidad = Number(carta.probabilidad);
-
-            if (
-                !Number.isFinite(probabilidad) ||
-                probabilidad < 0 ||
-                probabilidad > 100
-            ) {
-
-                alert("Las probabilidades deben estar entre 0 y 100.");
-                return;
-            }
-        }
-
         const datos = {
 
             nombre: nombre.trim(),
@@ -242,10 +207,7 @@ export default function SobresAdmin({ integrado = false }) {
             categoria_id: categoria,
 
             cartas: cartasSeleccionadas.map(carta => ({
-
-                id: Number(carta.id),
-                probabilidad: Number(carta.probabilidad)
-
+                id: Number(carta.id)
             }))
         };
 
@@ -298,10 +260,7 @@ export default function SobresAdmin({ integrado = false }) {
         // RECUPERAR LAS CARTAS DEL SOBRE
         setCartasSeleccionadas(
             (sobre.cartas || []).map(carta => ({
-
-                id: Number(carta.id),
-                probabilidad: Number(carta.probabilidad)
-
+                id: Number(carta.id)
             }))
         );
 
@@ -540,11 +499,6 @@ export default function SobresAdmin({ integrado = false }) {
                                                 item => Number(item.id) === Number(carta.id)
                                             );
 
-                                        const datosSeleccionados =
-                                            cartasSeleccionadas.find(
-                                                item => Number(item.id) === Number(carta.id)
-                                            );
-
                                         return (
 
                                             <div
@@ -567,32 +521,6 @@ export default function SobresAdmin({ integrado = false }) {
                                                     </span>
 
                                                 </label>
-
-                                                {seleccionada && (
-
-                                                    <div className="sobres-carta-probabilidad">
-
-                                                        <label>
-                                                            Probabilidad (%)
-                                                        </label>
-
-                                                        <input
-                                                            type="number"
-                                                            min="0"
-                                                            max="100"
-                                                            step="0.01"
-                                                            value={datosSeleccionados.probabilidad}
-                                                            onChange={(e) =>
-                                                                cambiarProbabilidad(
-                                                                    carta.id,
-                                                                    e.target.value
-                                                                )
-                                                            }
-                                                        />
-
-                                                    </div>
-
-                                                )}
 
                                             </div>
 

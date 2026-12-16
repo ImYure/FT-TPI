@@ -24,8 +24,8 @@ export default function TarjetaCarta({
                 <div className="carta-item__imagen">
                     {carta.imagen && (
                         <img
-                            src={carta.imagen}
-                            alt={carta.nombre}
+                        src={`http://localhost:3000/imagenes/cartas/${carta.imagen}`}
+                        alt={carta.nombre}
                         />
                     )}
                 </div>

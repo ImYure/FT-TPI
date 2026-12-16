@@ -1,6 +1,5 @@
 
 import { useState, useEffect } from "react";
-import Filtros from "../componentes/Filtros.jsx";
 import ListaProductos from "../componentes/ListaProductos.jsx";
 import ListaMazos from "../componentes/mazos/ListaMazos.jsx";
 import EditorMazo from "../componentes/mazos/EditorMazo.jsx";
@@ -18,12 +17,6 @@ export default function Mazos() {
   const [cartasDisponibles, setCartasDisponibles] = useState([]);
   const [mazoSeleccionado, setMazoSeleccionado] = useState(null);
   const [cargando, setCargando] = useState(true);
-
-  const [filtros, setFiltros] = useState({
-    categoria: "todos",
-    rareza: [],
-    orden: "ninguno"
-  });
 
   const token = localStorage.getItem("token");
 
@@ -169,36 +162,6 @@ export default function Mazos() {
   const mazoActual = mazos.find(
     (mazo) => mazo.id === mazoSeleccionado
   );
-
-  // ==========================================
-  // FILTRAR LAS CARTAS DISPONIBLES
-  // ==========================================
-
-  const articulosFiltrados = cartasDisponibles
-    .filter((articulo) => {
-
-      const coincideRareza =
-        filtros.rareza.length === 0 ||
-        filtros.rareza.includes(articulo.rareza);
-
-      const coincideCategoria =
-        filtros.categoria === "todos" ||
-        articulo.categoria === filtros.categoria;
-
-      return coincideCategoria && coincideRareza;
-    })
-    .sort((a, b) => {
-
-      if (filtros.orden === "precio") {
-        return a.precio - b.precio;
-      }
-
-      if (filtros.orden === "reciente") {
-        return b.id - a.id;
-      }
-
-      return 0;
-    });
 
   // ==========================================
   // AGREGAR CARTA AL MAZO
@@ -352,14 +315,8 @@ export default function Mazos() {
 
       <div className="contenido-disponibles-layout">
 
-        <Filtros
-          tipo="carta"
-          filtros={filtros}
-          onChange={setFiltros}
-        />
-
         <ListaProductos
-          articulos={articulosFiltrados}
+          articulos={cartasDisponibles}
           mostrarPrecio={false}
           onSeleccionar={agregarCarta}
         />
