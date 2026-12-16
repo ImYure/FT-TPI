@@ -18,6 +18,8 @@ export default function SobresAdmin({ integrado = false }) {
     const [precio, setPrecio] = useState("");
     const [cantidad, setCantidad] = useState("");
     const [categoria, setCategoria] = useState("");
+    const [imagen, setImagen] = useState(null);
+    const [imagenActual, setImagenActual] = useState("");
 
     const [sobres, setSobres] = useState([]);
     const [categorias, setCategorias] = useState([]);
@@ -25,6 +27,10 @@ export default function SobresAdmin({ integrado = false }) {
     const [cartasSeleccionadas, setCartasSeleccionadas] = useState([]);
 
     const [cargando, setCargando] = useState(true);
+
+    const cartasFiltradas = cartasDisponibles.filter(
+        carta => Number(carta.categoria_id) === Number(categoria)
+    );
 
     // CONFIGURACIÓN DEL TOKEN
     function obtenerConfig() {
@@ -131,6 +137,8 @@ export default function SobresAdmin({ integrado = false }) {
         setCantidad("");
         setCategoria("");
         setCartasSeleccionadas([]);
+        setImagen(null);
+        setImagenActual("");
 
         setEditando(false);
         setSobreEditandoId(null);
@@ -138,6 +146,7 @@ export default function SobresAdmin({ integrado = false }) {
 
     // SELECCIONAR O DESELECCIONAR UNA CARTA
     function cambiarSeleccionCarta(carta) {
+        if (Number(carta.categoria_id) !== Number(categoria)) return;
 
         const existe = cartasSeleccionadas.some(
             seleccionada => Number(seleccionada.id) === Number(carta.id)
@@ -198,39 +207,30 @@ export default function SobresAdmin({ integrado = false }) {
             return;
         }
 
-        const datos = {
+        const cartasValidas = cartasSeleccionadas.filter(seleccionada =>
+            cartasFiltradas.some(carta => Number(carta.id) === Number(seleccionada.id))
+        );
+        if (cartasValidas.length === 0) {
+            alert("Seleccioná al menos una carta de la categoría elegida.");
+            return;
+        }
 
-            nombre: nombre.trim(),
-            descripcion: descripcion.trim(),
-            precio: precio,
-            cantidad_carta: cantidad,
-            categoria_id: categoria,
-
-            cartas: cartasSeleccionadas.map(carta => ({
-                id: Number(carta.id)
-            }))
-        };
+        const datos = new FormData();
+        datos.append("nombre", nombre.trim());
+        datos.append("descripcion", descripcion.trim());
+        datos.append("precio", precio);
+        datos.append("cantidad_carta", cantidad);
+        datos.append("categoria_id", categoria);
+        datos.append("cartas", JSON.stringify(cartasValidas.map(carta => ({ id: Number(carta.id) }))));
+        if (imagen) datos.append("imagen", imagen);
 
         try {
-
+            const config = obtenerConfig();
             if (editando) {
-
-                await axios.put(
-                    `${API_SOBRES}/${sobreEditandoId}`,
-                    datos,
-                    obtenerConfig()
-                );
-
+                await axios.put(`${API_SOBRES}/${sobreEditandoId}`, datos, config);
                 alert("Sobre actualizado correctamente.");
-
             } else {
-
-                await axios.post(
-                    API_SOBRES,
-                    datos,
-                    obtenerConfig()
-                );
-
+                await axios.post(API_SOBRES, datos, config);
                 alert("Sobre y cartas guardados correctamente.");
             }
 
@@ -256,6 +256,8 @@ export default function SobresAdmin({ integrado = false }) {
         setPrecio(sobre.precio);
         setCantidad(sobre.cantidad_carta);
         setCategoria(String(sobre.categoria_id));
+        setImagen(null);
+        setImagenActual(sobre.imagen || "");
 
         // RECUPERAR LAS CARTAS DEL SOBRE
         setCartasSeleccionadas(
@@ -447,7 +449,16 @@ export default function SobresAdmin({ integrado = false }) {
                                 <select
                                     id="categoria-sobre"
                                     value={categoria}
-                                    onChange={(e) => setCategoria(e.target.value)}
+                                    onChange={(e) => {
+                                        const nuevaCategoria = e.target.value;
+                                        setCategoria(nuevaCategoria);
+                                        setCartasSeleccionadas(seleccionadas =>
+                                            seleccionadas.filter(seleccionada => {
+                                                const carta = cartasDisponibles.find(item => Number(item.id) === Number(seleccionada.id));
+                                                return carta && Number(carta.categoria_id) === Number(nuevaCategoria);
+                                            })
+                                        );
+                                    }}
                                 >
 
                                     <option value="">
@@ -468,6 +479,18 @@ export default function SobresAdmin({ integrado = false }) {
 
                         </div>
 
+                        <div className="sobres-campo-grupo">
+                            <label htmlFor="imagen-sobre">Imagen del sobre</label>
+                            <input
+                                id="imagen-sobre"
+                                type="file"
+                                accept=".jpg,.jpeg,.png,.webp,.gif,.jfif,.avif,image/*"
+                                onChange={e => setImagen(e.target.files?.[0] || null)}
+                            />
+                            {imagen && <small>Imagen nueva: {imagen.name}</small>}
+                            {!imagen && imagenActual && <small>Imagen actual: {imagenActual}</small>}
+                        </div>
+
                         {/* SELECCIÓN DE CARTAS */}
 
                         <div className="sobres-seleccion-cartas">
@@ -484,15 +507,13 @@ export default function SobresAdmin({ integrado = false }) {
 
                                 <p>Cargando cartas...</p>
 
-                            ) : cartasDisponibles.length === 0 ? (
-
-                                <p>No hay cartas disponibles.</p>
-
+                            ) : !categoria ? (
+                                <p>Primero seleccioná una categoría.</p>
+                            ) : cartasFiltradas.length === 0 ? (
+                                <p>No hay cartas disponibles para esta categoría.</p>
                             ) : (
-
                                 <div className="sobres-cartas-lista">
-
-                                    {cartasDisponibles.map(carta => {
+                                    {cartasFiltradas.map(carta => {
 
                                         const seleccionada =
                                             cartasSeleccionadas.some(
@@ -587,11 +608,17 @@ export default function SobresAdmin({ integrado = false }) {
                                     >
 
                                         <div className="sobre-visual">
-
-                                            <div className="sobre-paquete">
-                                                <div className="sobre-escudo-centro"></div>
-                                            </div>
-
+                                            {sobre.imagen ? (
+                                                <img
+                                                    className="sobre-admin-imagen"
+                                                    src={sobre.imagen.startsWith("http") ? sobre.imagen : sobre.imagen.startsWith("/") ? `http://localhost:3000${sobre.imagen}` : `http://localhost:3000/imagenes/sobres/${sobre.imagen}`}
+                                                    alt={sobre.nombre}
+                                                />
+                                            ) : (
+                                                <div className="sobre-paquete">
+                                                    <div className="sobre-escudo-centro"></div>
+                                                </div>
+                                            )}
                                         </div>
 
                                         <div className="sobre-info">

@@ -1,6 +1,16 @@
 
 import "../estilos/TarjetaCarta.css";
 
+const API_BASE = "http://localhost:3000";
+
+function obtenerRutaImagen(imagen) {
+    if (!imagen) return "";
+    if (/^https?:\/\//i.test(imagen)) return imagen;
+    if (imagen.startsWith("/imagenes/")) return `${API_BASE}${imagen}`;
+    if (imagen.startsWith("imagenes/")) return `${API_BASE}/${imagen}`;
+    return `${API_BASE}/imagenes/cartas/${imagen.replace(/^\/+/, "")}`;
+}
+
 export default function TarjetaCarta({
     carta,
     mostrarPrecio,
@@ -24,8 +34,9 @@ export default function TarjetaCarta({
                 <div className="carta-item__imagen">
                     {carta.imagen && (
                         <img
-                        src={`http://localhost:3000/imagenes/cartas/${carta.imagen}`}
-                        alt={carta.nombre}
+                            src={obtenerRutaImagen(carta.imagen)}
+                            alt={carta.nombre}
+                            onError={e => { e.currentTarget.style.display = "none"; }}
                         />
                     )}
                 </div>

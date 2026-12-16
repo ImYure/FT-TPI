@@ -9,33 +9,20 @@ export default function SobreAnimado({
 }) {
     const [etapa, setEtapa] = useState("sobre");
 
+    function obtenerRutaImagen(imagen, carpeta) {
+        if (!imagen) return "";
+        if (/^https?:\/\//i.test(imagen)) return imagen;
+        if (imagen.startsWith("/imagenes/")) return `http://localhost:3000${imagen}`;
+        if (imagen.startsWith("imagenes/")) return `http://localhost:3000/${imagen}`;
+        return `http://localhost:3000/imagenes/${carpeta}/${imagen.replace(/^\/+/, "")}`;
+    }
+
     function obtenerImagenSobre() {
-        console.log("Imagen del sobre:", sobre.imagen);
-        if (!sobre?.imagen) return "";
-
-        if (sobre.imagen.startsWith("http")) {
-            return sobre.imagen;
-        }
-
-        if (sobre.imagen.startsWith("/")) {
-            return `http://localhost:3000${sobre.imagen}`;
-        }
-
-        return `http://localhost:3000/imagenes/sobres/${sobre.imagen}`;
+        return obtenerRutaImagen(sobre?.imagen, "sobres");
     }
 
     function obtenerImagenCarta(imagen) {
-        if (!imagen) return "";
-
-        if (imagen.startsWith("http")) {
-            return imagen;
-        }
-
-        if (imagen.startsWith("/")) {
-            return `http://localhost:3000${imagen}`;
-        }
-
-        return `http://localhost:3000/imagenes/cartas/${imagen}`;
+        return obtenerRutaImagen(imagen, "cartas");
     }
 
     return (
@@ -47,10 +34,17 @@ export default function SobreAnimado({
                     <div className="sobre-animado">
 
                         <div className="sobre-cuerpo">
-                            <img
-                                src={obtenerImagenSobre()}
-                                alt={sobre.nombre}
-                            />
+                            {obtenerImagenSobre() ? (
+                                <img
+                                    src={obtenerImagenSobre()}
+                                    alt={sobre.nombre}
+                                    onError={e => { e.currentTarget.style.display = "none"; }}
+                                />
+                            ) : (
+                                <div className="sobre-paquete">
+                                    <div className="sobre-escudo-centro"></div>
+                                </div>
+                            )}
                         </div>
 
                         <div
@@ -82,10 +76,13 @@ export default function SobreAnimado({
                                     key={`${carta.id}-${indice}`}
                                 >
 
-                                    <img
-                                        src={obtenerImagenCarta(carta.imagen)}
-                                        alt={carta.nombre}
-                                    />
+                                    {obtenerImagenCarta(carta.imagen) && (
+                                        <img
+                                            src={obtenerImagenCarta(carta.imagen)}
+                                            alt={carta.nombre}
+                                            onError={e => { e.currentTarget.style.display = "none"; }}
+                                        />
+                                    )}
 
                                     <h3>{carta.nombre}</h3>
 
