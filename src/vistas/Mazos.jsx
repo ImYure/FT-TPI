@@ -1,6 +1,5 @@
 
 import { useState, useEffect } from "react";
-import Filtros from "../componentes/Filtros.jsx";
 import ListaProductos from "../componentes/ListaProductos.jsx";
 import ListaMazos from "../componentes/mazos/ListaMazos.jsx";
 import EditorMazo from "../componentes/mazos/EditorMazo.jsx";
@@ -19,12 +18,6 @@ export default function Mazos() {
   const [mazoSeleccionado, setMazoSeleccionado] = useState(null);
   const [cargando, setCargando] = useState(true);
 
-  const [filtros, setFiltros] = useState({
-    categoria: "todos",
-    rareza: [],
-    orden: "ninguno"
-  });
-
   const token = localStorage.getItem("token");
 
   // ==========================================
@@ -39,10 +32,29 @@ export default function Mazos() {
   }
 
   // ==========================================
+  // OBTENER LA URL DE LAS IMÁGENES
+  // ==========================================
+
+  function obtenerUrlImagen(imagen) {
+    if (!imagen) return null;
+
+    if (imagen.startsWith("http")) {
+      return imagen;
+    }
+
+    if (imagen.startsWith("/")) {
+      return `${API}${imagen}`;
+    }
+
+    return `${API}/imagenes/cartas/${imagen}`;
+  }
+
+  // ==========================================
   // CARGAR LOS MAZOS DEL USUARIO
   // ==========================================
 
   async function cargarMazos() {
+
     try {
       const respuesta = await fetch(`${API}/mazos`, {
         method: "GET",
@@ -51,19 +63,30 @@ export default function Mazos() {
 
       const datos = await respuesta.json();
 
+      console.log("MAZOS RECIBIDOS:", datos.mazos);
+      console.log("RESPUESTA COMPLETA:", datos);
+
       if (!respuesta.ok) {
         throw new Error(datos.mensaje || "No se pudieron cargar los mazos");
       }
 
-      setMazos(datos.mazos || []);
+      const mazosConImagenes = (datos.mazos || []).map((mazo) => ({
+        ...mazo,
+        cartas: (mazo.cartas || []).map((carta) => ({
+          ...carta,
+          imagen: obtenerUrlImagen(carta.imagen)
+        }))
+      }));
 
-      if (datos.mazos && datos.mazos.length > 0) {
+      setMazos(mazosConImagenes);
+
+      if (mazosConImagenes.length > 0) {
         setMazoSeleccionado((actual) => {
-          const existe = datos.mazos.some(
+          const existe = mazosConImagenes.some(
             (mazo) => mazo.id === actual
           );
 
-          return existe ? actual : datos.mazos[0].id;
+          return existe ? actual : mazosConImagenes[0].id;
         });
       } else {
         setMazoSeleccionado(null);
@@ -95,9 +118,7 @@ export default function Mazos() {
       const cartas = (datos.cartas || []).map((carta) => ({
         ...carta,
         tipo: "carta",
-        imagen: carta.imagen
-          ? `${API}/imagenes/cartas/${carta.imagen}`
-          : null
+        imagen: obtenerUrlImagen(carta.imagen)
       }));
 
       setCartasDisponibles(cartas);
@@ -141,36 +162,6 @@ export default function Mazos() {
   const mazoActual = mazos.find(
     (mazo) => mazo.id === mazoSeleccionado
   );
-
-  // ==========================================
-  // FILTRAR LAS CARTAS DISPONIBLES
-  // ==========================================
-
-  const articulosFiltrados = cartasDisponibles
-    .filter((articulo) => {
-
-      const coincideRareza =
-        filtros.rareza.length === 0 ||
-        filtros.rareza.includes(articulo.rareza);
-
-      const coincideCategoria =
-        filtros.categoria === "todos" ||
-        articulo.categoria === filtros.categoria;
-
-      return coincideCategoria && coincideRareza;
-    })
-    .sort((a, b) => {
-
-      if (filtros.orden === "precio") {
-        return a.precio - b.precio;
-      }
-
-      if (filtros.orden === "reciente") {
-        return b.id - a.id;
-      }
-
-      return 0;
-    });
 
   // ==========================================
   // AGREGAR CARTA AL MAZO
@@ -324,14 +315,8 @@ export default function Mazos() {
 
       <div className="contenido-disponibles-layout">
 
-        <Filtros
-          tipo="carta"
-          filtros={filtros}
-          onChange={setFiltros}
-        />
-
         <ListaProductos
-          articulos={articulosFiltrados}
+          articulos={cartasDisponibles}
           mostrarPrecio={false}
           onSeleccionar={agregarCarta}
         />

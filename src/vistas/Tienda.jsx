@@ -109,8 +109,10 @@ export default function Tienda() {
     }
 
     useEffect(() => {
+    if (localStorage.getItem("token")) {
         actualizarSaldo();
-    }, []);
+    }
+}, []);
 
     // Comprar un sobre
     async function comprarSobre(articulo) {

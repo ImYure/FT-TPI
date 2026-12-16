@@ -29,7 +29,6 @@ export default function ListaMazos({
         );
       })}
 
-      {/* BOTÓN PARA AGREGAR UN NUEVO MAZO */}
       <button
         type="button"
         className="pill-mazo circulo"
