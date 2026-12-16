@@ -366,22 +366,6 @@ width: 100%;          /* Ocupa el 100% del contenedor padre */
   color: purple;
 }
 
-.inicio-estadisticas {
-  display: flex;
-  gap: 40px;
-  margin-top: 30px;
-}
-
-.inicio-estadisticas h2 {
-  color: purple;
-  font-size: 25px;
-  margin-bottom: 5px;
-}
-
-.inicio-estadisticas p {
-  font-size: 13px;
-  margin: 0;
-}
 
 .inicio-imagen {
   flex: 1;
